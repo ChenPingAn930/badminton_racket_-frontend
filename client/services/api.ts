@@ -265,18 +265,18 @@ export const getVenueDetail = async (id: number): Promise<ApiResponse<Venue>> =>
  * 服务端文件：server/src/routes/client.ts
  * 接口：GET /client/v1/court/:id/courts
  */
-export const getCourtsByVenue = async (venueId: number): Promise<ApiResponse<Court[]>> => {
-  return request<Court[]>(`/client/v1/court/${venueId}/courts`);
+export const getCourtsByVenue = async (venueId: number): Promise<ApiResponse<any[]>> => {
+  return request<any[]>(`/client/v1/court/${venueId}/courts`);
 };
 
 /**
- * 获取预约时间表
+ * 获取预约时间表（场地可用性）
  * 服务端文件：server/src/routes/client.ts
- * 接口：GET /client/v1/court/:id/schedule
- * Query 参数：date: string (YYYY-MM-DD)
+ * 接口：GET /client/v1/court/:id/availability
+ * Query 参数：bookingDate: string (YYYY-MM-DD)
  */
-export const getBookingSchedule = async (venueId: number, date: string): Promise<ApiResponse<BookingSlot[]>> => {
-  return request<BookingSlot[]>(`/client/v1/court/${venueId}/schedule?date=${date}`);
+export const getBookingSchedule = async (venueId: number, date: string): Promise<ApiResponse<any>> => {
+  return request<any>(`/client/v1/court/${venueId}/availability?bookingDate=${date}`);
 };
 
 // ==================== 订单模块 ====================
@@ -285,15 +285,16 @@ export const getBookingSchedule = async (venueId: number, date: string): Promise
  * 创建订单
  * 服务端文件：server/src/routes/client.ts
  * 接口：POST /client/v1/order/create
- * Body 参数：courtId: number, bookingDate: string, startTime: string, endTime: string
+ * Body 参数：courtId: number, courtCourtId: number, bookingDate: string, startTime: string, endTime: string
  */
 export const createOrder = async (data: {
   courtId: number;
+  courtCourtId: number;
   bookingDate: string;
   startTime: string;
   endTime: string;
-}): Promise<ApiResponse<Order>> => {
-  return request<Order>('/client/v1/order/create', {
+}): Promise<ApiResponse<{ orderNo: string; totalPrice: number; payTimeout: string }>> => {
+  return request<{ orderNo: string; totalPrice: number; payTimeout: string }>('/client/v1/order/create', {
     method: 'POST',
     body: JSON.stringify(data),
   });

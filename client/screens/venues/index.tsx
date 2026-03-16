@@ -38,7 +38,7 @@ export default function VenuesScreen() {
         keyword: searchText.trim() || undefined,
       });
       if (response.code === 200 && response.data) {
-        setVenues(response.data.list || []);
+        setVenues(response.data.records || []);
       }
     } catch (error) {
       console.error('Failed to fetch venues:', error);

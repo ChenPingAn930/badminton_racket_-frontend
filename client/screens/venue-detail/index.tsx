@@ -27,6 +27,8 @@ export default function VenueDetailScreen() {
 
   const [venue, setVenue] = useState<Venue | null>(null);
   const [loading, setLoading] = useState(true);
+  const [parsedBusinessHours, setParsedBusinessHours] = useState<{ open: string; close: string } | null>(null);
+  const [parsedImagesList, setParsedImagesList] = useState<string[]>([]);
 
   const venueId = params.id;
 
@@ -35,7 +37,34 @@ export default function VenueDetailScreen() {
     try {
       const response = await getVenueDetail(venueId);
       if (response.code === 200 && response.data) {
-        setVenue(response.data);
+        const venueData = response.data;
+        setVenue(venueData);
+        
+        // 解析 businessHours（可能是 JSON 字符串）
+        if (typeof venueData.businessHours === 'string') {
+          try {
+            const parsed = JSON.parse(venueData.businessHours);
+            setParsedBusinessHours(parsed);
+          } catch (e) {
+            console.error('Failed to parse businessHours:', e);
+            setParsedBusinessHours(null);
+          }
+        } else {
+          setParsedBusinessHours(venueData.businessHours as any);
+        }
+        
+        // 解析 imagesList（可能是 JSON 字符串）
+        if (typeof venueData.imagesList === 'string') {
+          try {
+            const parsed = JSON.parse(venueData.imagesList);
+            setParsedImagesList(Array.isArray(parsed) ? parsed : []);
+          } catch (e) {
+            console.error('Failed to parse imagesList:', e);
+            setParsedImagesList([]);
+          }
+        } else {
+          setParsedImagesList(Array.isArray(venueData.imagesList) ? venueData.imagesList : []);
+        }
       }
     } catch (error) {
       console.error('Failed to fetch venue:', error);
@@ -120,7 +149,7 @@ export default function VenueDetailScreen() {
                 <View style={styles.infoContent}>
                   <Text style={styles.infoLabel}>营业时间</Text>
                   <Text style={styles.infoValue}>
-                    {venue.businessHours?.start || '09:00'} - {venue.businessHours?.end || '22:00'}
+                    {parsedBusinessHours?.open || '09:00'} - {parsedBusinessHours?.close || '22:00'}
                   </Text>
                 </View>
               </View>
@@ -148,7 +177,7 @@ export default function VenueDetailScreen() {
             )}
 
             {/* 图册 */}
-            {venue.imagesList && venue.imagesList.length > 0 && (
+            {parsedImagesList && parsedImagesList.length > 0 && (
               <View style={styles.gallerySection}>
                 <Text style={styles.sectionTitle}>场馆图片</Text>
                 <View>
@@ -157,7 +186,7 @@ export default function VenueDetailScreen() {
                     showsHorizontalScrollIndicator={false}
                     style={styles.galleryScroll}
                   >
-                    {venue.imagesList.map((img, index) => (
+                    {parsedImagesList.map((img, index) => (
                       <Image key={index} source={{ uri: img }} style={styles.galleryImage} />
                     ))}
                   </ScrollView>

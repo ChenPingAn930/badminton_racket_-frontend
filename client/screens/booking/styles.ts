@@ -65,9 +65,10 @@ export const createStyles = (theme: Theme) => {
     scheduleHeader: {
       flexDirection: 'row',
       marginBottom: Spacing.md,
+      minWidth: 600, // 确保表头有足够宽度
     },
     courtHeader: {
-      width: 80,
+      width: 70, // 稍微减小场地宽度
       alignItems: 'center',
       paddingVertical: Spacing.sm,
     },
@@ -90,7 +91,7 @@ export const createStyles = (theme: Theme) => {
       marginBottom: 1,
     },
     timeLabel: {
-      width: 80,
+      width: 70, // 时间列宽度与场地列一致
       alignItems: 'center',
       justifyContent: 'center',
       paddingVertical: Spacing.md,
@@ -100,11 +101,10 @@ export const createStyles = (theme: Theme) => {
       color: theme.textMuted,
     },
     slotContainer: {
-      flex: 1,
       flexDirection: 'row',
     },
     slot: {
-      flex: 1,
+      width: 70, // 固定宽度而不是 flex: 1
       height: 44,
       marginHorizontal: 1,
       borderRadius: BorderRadius.sm,
@@ -119,8 +119,15 @@ export const createStyles = (theme: Theme) => {
     slotSelected: {
       backgroundColor: theme.primary,
     },
-    slotOccupied: {
-      backgroundColor: 'rgba(255, 77, 79, 0.2)',
+    slotOccupiedByOther: {
+      backgroundColor: 'rgba(255, 77, 79, 0.2)', // 他人预约 - 浅红色
+      borderWidth: 1,
+      borderColor: theme.error,
+    },
+    slotBookedBySelf: {
+      backgroundColor: 'rgba(76, 201, 118, 0.2)', // 自己预约 - 浅绿色
+      borderWidth: 1,
+      borderColor: '#4CC976',
     },
     slotText: {
       fontSize: 10,
@@ -132,8 +139,11 @@ export const createStyles = (theme: Theme) => {
     slotTextSelected: {
       color: '#FFFFFF',
     },
-    slotTextOccupied: {
-      color: theme.error,
+    slotTextOccupiedByOther: {
+      color: theme.error, // 他人预约 - 红色文字
+    },
+    slotTextBookedBySelf: {
+      color: '#4CC976', // 自己预约 - 绿色文字
     },
     // 图例
     legend: {

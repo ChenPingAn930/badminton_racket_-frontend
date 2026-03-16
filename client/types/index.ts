@@ -91,32 +91,54 @@ export interface Venue {
   city: string;
   district: string;
   status: number;
-  businessHours: {
-    start: string;
-    end: string;
-  };
-  imagesList: string[];
+  businessHours: { open?: string; close?: string; start?: string; end?: string } | string;
+  imagesList: string[] | string | null;
   description: string;
-  tags: string[];
-  rating: number;
+  tags?: string[];
+  rating?: number;
   courtsCount?: number;
 }
 
 // 场地信息
 export interface Court {
   id: number;
-  courtName: string;
-  venueId: number;
-  venueName: string;
+  courtNumber: string;
+  venueId?: number;
+  venueName?: string;
   status: number;
 }
 
-// 预约时间格信息
+// 时间段信息
+export interface TimeSlot {
+  startTime: string;
+  endTime: string;
+  status: number; // 0:可预约 1:已预约 (自己) 2:已被占用 (他人)
+}
+
+// 场地可用性响应
+export interface CourtAvailability {
+  courtId: number;
+  courtName: string;
+  bookingDate: string;
+  businessHours?: {
+    start: string;
+    end: string;
+  };
+  courts: Array<{
+    id: number;
+    courtNumber: string;
+    status: number;
+    timeSlots: TimeSlot[];
+  }>;
+}
+
+// 预约时间格信息（旧版，保留兼容）
 export interface BookingSlot {
   courtId: number;
   courtName: string;
   timeSlot: string;
-  status: number; // 0:可预约 1:已预约(自己) 2:已被占用(他人)
+  endTime?: string;
+  status: number; // 0:可预约 1:已预约 (自己) 2:已被占用 (他人)
   bookingId?: number;
   price: number;
 }
@@ -157,9 +179,9 @@ export interface ApiResponse<T = any> {
 
 // 分页响应
 export interface PageResponse<T> {
-  list: T[];
+  records: T[];
   total: number;
   pageNum: number;
   pageSize: number;
-  pages: number;
+  pages?: number;
 }
