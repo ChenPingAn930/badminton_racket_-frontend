@@ -186,5 +186,76 @@ export const createStyles = (theme: Theme) => {
       color: theme.textMuted,
       marginTop: 4,
     },
+    // 评论输入框
+    commentInputContainer: {
+      marginTop: Spacing.lg,
+      marginBottom: Spacing.xl,
+      backgroundColor: theme.backgroundDefault,
+      borderRadius: BorderRadius.lg,
+      borderWidth: 1,
+      borderColor: `${theme.primary}30`, // 主题色边框
+      overflow: 'hidden',
+      shadowColor: theme.primary,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 8,
+      elevation: 3,
+    },
+    commentInputWrapper: {
+      backgroundColor: theme.backgroundTertiary,
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.md,
+      borderWidth: 0,
+      outlineWidth: 0, // 移除 Web 端选中时的黑框
+      outlineStyle: 'none',
+    },
+    commentInput: {
+      fontSize: 15,
+      color: theme.textPrimary,
+      minHeight: 90,
+      maxHeight: 140,
+      textAlignVertical: 'top',
+      lineHeight: 24,
+      outlineWidth: 0, // 移除 Web 端选中时的黑框
+      outlineStyle: 'none',
+    },
+    commentInputFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: Spacing.md,
+      paddingTop: Spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: `${theme.border}80`,
+    },
+    commentInputHint: {
+      fontSize: 12,
+      color: theme.textMuted,
+      fontWeight: '400',
+    },
+    publishButton: {
+      backgroundColor: theme.primary,
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      borderRadius: BorderRadius.full,
+      flexDirection: 'row',
+      alignItems: 'center',
+      shadowColor: theme.primary,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.3,
+      shadowRadius: 6,
+      elevation: 4,
+    },
+    publishButtonDisabled: {
+      backgroundColor: theme.border,
+      shadowOpacity: 0.1,
+      elevation: 1,
+    },
+    publishButtonText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.white,
+      letterSpacing: 0.5,
+    },
   });
 };

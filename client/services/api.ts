@@ -156,6 +156,27 @@ export const getGameCommentList = async (params: {
 };
 
 /**
+ * 发布评论
+ * 服务端文件：server/src/routes/client.ts
+ * 接口：POST /client/v1/game/comment/publish
+ * Body 参数：inviteId: string, content: string, parentId?: string
+ */
+export const publishGameComment = async (data: {
+  inviteId: number;
+  content: string;
+  parentId?: number;
+}): Promise<ApiResponse<any>> => {
+  return request<any>('/client/v1/game/comment/publish', {
+    method: 'POST',
+    body: JSON.stringify({
+      inviteId: String(data.inviteId),
+      content: data.content,
+      parentId: data.parentId !== undefined ? String(data.parentId) : '0',
+    }),
+  });
+};
+
+/**
  * 发布约球
  * 服务端文件：server/src/routes/client.ts
  * 接口：POST /client/v1/game/invite/publish
@@ -183,19 +204,27 @@ export const createGame = async (data: {
 /**
  * 加入约球
  * 服务端文件：server/src/routes/client.ts
- * 接口：POST /client/v1/game/:id/join
+ * 接口：POST /client/v1/game/invite/join
+ * Body 参数：inviteId: string
  */
-export const joinGame = async (id: number): Promise<ApiResponse<void>> => {
-  return request<void>(`/client/v1/game/${id}/join`, { method: 'POST' });
+export const joinGame = async (inviteId: number): Promise<ApiResponse<void>> => {
+  return request<void>('/client/v1/game/invite/join', {
+    method: 'POST',
+    body: JSON.stringify({ inviteId: String(inviteId) }),
+  });
 };
 
 /**
  * 退出约球
  * 服务端文件：server/src/routes/client.ts
- * 接口：POST /client/v1/game/:id/quit
+ * 接口：POST /client/v1/game/invite/quit
+ * Body 参数：inviteId: string
  */
-export const quitGame = async (id: number): Promise<ApiResponse<void>> => {
-  return request<void>(`/client/v1/game/${id}/quit`, { method: 'POST' });
+export const quitGame = async (inviteId: number): Promise<ApiResponse<void>> => {
+  return request<void>('/client/v1/game/invite/quit', {
+    method: 'POST',
+    body: JSON.stringify({ inviteId: String(inviteId) }),
+  });
 };
 
 /**
@@ -208,22 +237,41 @@ export const cancelGame = async (id: number): Promise<ApiResponse<void>> => {
 };
 
 /**
- * 获取我的约球列表
+ * 获取我发起的约球列表
  * 服务端文件：server/src/routes/client.ts
- * 接口：GET /client/v1/game/my
- * Query 参数：type: string ('publish' | 'join'), pageNum: number, pageSize: number
+ * 接口：GET /client/v1/my/game/published
+ * Query 参数：status?: string, pageNum: number, pageSize: number
  */
-export const getMyGames = async (params: {
-  type: 'publish' | 'join';
+export const getPublishedGames = async (params: {
+  status?: string;
   pageNum: number;
   pageSize: number;
 }): Promise<ApiResponse<PageResponse<Game>>> => {
   const query = new URLSearchParams({
-    type: params.type,
     pageNum: String(params.pageNum),
     pageSize: String(params.pageSize),
+    ...(params.status && { status: params.status }),
   });
-  return request<PageResponse<Game>>(`/client/v1/game/my?${query}`);
+  return request<PageResponse<Game>>(`/client/v1/my/game/published?${query}`);
+};
+
+/**
+ * 获取我加入的约球列表
+ * 服务端文件：server/src/routes/client.ts
+ * 接口：GET /client/v1/my/game/joined
+ * Query 参数：status?: string, pageNum: number, pageSize: number
+ */
+export const getJoinedGames = async (params: {
+  status?: string;
+  pageNum: number;
+  pageSize: number;
+}): Promise<ApiResponse<PageResponse<Game>>> => {
+  const query = new URLSearchParams({
+    pageNum: String(params.pageNum),
+    pageSize: String(params.pageSize),
+    ...(params.status && { status: params.status }),
+  });
+  return request<PageResponse<Game>>(`/client/v1/my/game/joined?${query}`);
 };
 
 // ==================== 场馆模块 ====================
@@ -320,29 +368,80 @@ export const getOrderList = async (params: {
 };
 
 /**
- * 获取我的订单列表（预约记录）
+ * 获取我的订单列表
  * 服务端文件：server/src/routes/client.ts
- * 接口：GET /client/v1/order/my
- * Query 参数：pageNum: number, pageSize: number
+ * 接口：GET /client/v1/order/list
+ * Query 参数：status?: string, pageNum: number, pageSize: number
  */
 export const getMyOrders = async (params: {
+  status?: string;
   pageNum: number;
   pageSize: number;
 }): Promise<ApiResponse<PageResponse<Order>>> => {
   const query = new URLSearchParams({
     pageNum: String(params.pageNum),
     pageSize: String(params.pageSize),
+    ...(params.status !== undefined && { status: params.status }),
   });
-  return request<PageResponse<Order>>(`/client/v1/order/my?${query}`);
+  return request<PageResponse<Order>>(`/client/v1/order/list?${query}`);
+};
+
+/**
+ * 获取订单详情
+ * 服务端文件：server/src/routes/client.ts
+ * 接口：GET /client/v1/order/{orderNo}
+ */
+export const getOrderDetail = async (orderNo: string): Promise<ApiResponse<Order>> => {
+  return request<Order>(`/client/v1/order/${orderNo}`);
 };
 
 /**
  * 支付订单
  * 服务端文件：server/src/routes/client.ts
  * 接口：POST /client/v1/order/pay/{orderNo}
+ * Body 参数：payType: 'alipay' | 'wechat'
  */
-export const payOrder = async (orderNo: string): Promise<ApiResponse<void>> => {
-  return request<void>(`/client/v1/order/pay/${orderNo}`, { method: 'POST' });
+export const payOrder = async (orderNo: string, payType: 'alipay' | 'wechat'): Promise<ApiResponse<void>> => {
+  const token = await getToken();
+  const url = `${BASE_URL}/client/v1/order/pay/${orderNo}`;
+  
+  console.log('=== 支付请求详情 ===');
+  console.log('请求 URL:', url);
+  console.log('订单号:', orderNo);
+  console.log('支付方式:', payType);
+  console.log('Token:', token ? '存在' : '不存在');
+  console.log('BASE_URL:', BASE_URL);
+  
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  
+  if (token) {
+    headers['Authorization'] = token;
+  }
+  
+  try {
+    console.log('开始发送支付请求...');
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ payType }),
+    });
+    
+    console.log('响应状态码:', response.status);
+    
+    if (!response.ok) {
+      console.error('响应失败:', response);
+    }
+    
+    const data = await response.json();
+    console.log('响应数据:', data);
+    
+    return data;
+  } catch (error) {
+    console.error('支付请求失败:', error);
+    throw error;
+  }
 };
 
 /**
@@ -351,7 +450,13 @@ export const payOrder = async (orderNo: string): Promise<ApiResponse<void>> => {
  * 接口：POST /client/v1/order/cancel/{orderNo}
  */
 export const cancelOrder = async (orderNo: string): Promise<ApiResponse<void>> => {
-  return request<void>(`/client/v1/order/cancel/${orderNo}`, { method: 'POST' });
+  console.log('=== 取消订单请求 ===');
+  console.log('订单号:', orderNo);
+  
+  const response = await request<void>(`/client/v1/order/cancel/${orderNo}`, { method: 'POST' });
+  
+  console.log('取消订单响应:', response);
+  return response;
 };
 
 // ==================== 消息通知 ====================

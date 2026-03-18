@@ -185,9 +185,9 @@ export default function FilterModal({
           {/* 内容 */}
           <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
             {/* 城市选择 */}
-            <View style={styles.filterItem}>
+            <View style={[styles.filterItem, { zIndex: 9998, elevation: 9, marginBottom: showCityDropdown ? Spacing.sm : Spacing.xl }]}>
               <Text style={styles.filterLabel}>城市</Text>
-              <View style={{ position: 'relative' }}>
+              <View style={{ position: 'relative', zIndex: 1 }}>
                 <View style={styles.cityInputWrapper}>
                   <FontAwesome6 
                     name="location-dot" 

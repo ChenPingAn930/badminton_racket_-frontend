@@ -6,7 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
+  TextInput,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -18,9 +18,10 @@ import { GlassCard } from '@/components/GlassCard';
 import { LevelBadge } from '@/components/LevelBadge';
 import { GradientButton } from '@/components/GlassButton';
 import { createStyles } from './styles';
-import { getGameDetail, getGameCommentList, joinGame, quitGame } from '@/services/api';
+import { getGameDetail, getGameCommentList, joinGame, quitGame, publishGameComment } from '@/services/api';
 import { getStatusColor, getStatusText } from '@/constants/theme';
 import type { Game } from '@/types';
+import Toast from 'react-native-toast-message';
 
 export default function GameDetailScreen() {
   const { theme, isDark } = useTheme();
@@ -33,6 +34,8 @@ export default function GameDetailScreen() {
   const [joining, setJoining] = useState(false);
   const [comments, setComments] = useState<any[]>([]);
   const [commentLoading, setCommentLoading] = useState(false);
+  const [commentContent, setCommentContent] = useState('');
+  const [publishing, setPublishing] = useState(false);
 
   const gameId = params.id;
 
@@ -66,6 +69,67 @@ export default function GameDetailScreen() {
     }
   }, []);
 
+  // 发布评论
+  const handlePublishComment = useCallback(async () => {
+    if (!commentContent.trim() || !game) return;
+    
+    if (commentContent.trim().length < 1) {
+      Toast.show({
+        type: 'error',
+        text1: '错误',
+        text2: '评论内容不能为空',
+        position: 'top',
+        visibilityTime: 2000,
+      });
+      return;
+    }
+
+    setPublishing(true);
+    try {
+      const response = await publishGameComment({
+        inviteId: game.id,
+        content: commentContent.trim(),
+        parentId: 0, // 一级评论
+      });
+
+      if (response.code === 200) {
+        Toast.show({
+          type: 'success',
+          text1: '成功',
+          text2: '评论发布成功',
+          position: 'top',
+          visibilityTime: 2000,
+        });
+        
+        // 清空输入框
+        setCommentContent('');
+        
+        // 重新加载评论列表
+        fetchComments(game.id);
+      } else {
+        const errorMessage = response.message || '评论发布失败';
+        Toast.show({
+          type: 'error',
+          text1: '错误',
+          text2: errorMessage,
+          position: 'top',
+          visibilityTime: 3000,
+        });
+      }
+    } catch (error) {
+      console.error('发布评论失败:', error);
+      Toast.show({
+        type: 'error',
+        text1: '错误',
+        text2: '网络错误，请稍后重试',
+        position: 'top',
+        visibilityTime: 3000,
+      });
+    } finally {
+      setPublishing(false);
+    }
+  }, [commentContent, game, fetchComments]);
+
   useEffect(() => {
     fetchGame();
   }, [fetchGame]);
@@ -74,15 +138,43 @@ export default function GameDetailScreen() {
     if (!game) return;
     setJoining(true);
     try {
+      console.log('=== 开始加入约球 ===');
+      console.log('约球 ID:', game.id);
       const response = await joinGame(game.id);
+      console.log('后端响应:', response);
+      
       if (response.code === 200) {
-        Alert.alert('成功', '已加入约球');
-        fetchGame();
+        Toast.show({
+          type: 'success',
+          text1: '成功',
+          text2: '已加入约球',
+          position: 'top',
+          visibilityTime: 2000,
+          onHide: () => {
+            fetchGame();
+          },
+        });
       } else {
-        Alert.alert('提示', response.message || '加入失败');
+        // 优先显示后端返回的详细错误信息
+        const errorMessage = response.message || '加入失败';
+        console.log('显示错误提示:', errorMessage);
+        Toast.show({
+          type: 'error',
+          text1: '错误',
+          text2: errorMessage,
+          position: 'top',
+          visibilityTime: 3000,
+        });
       }
     } catch (error) {
-      Alert.alert('错误', '网络错误');
+      console.error('加入约球失败:', error);
+      Toast.show({
+        type: 'error',
+        text1: '错误',
+        text2: '网络错误，请稍后重试',
+        position: 'top',
+        visibilityTime: 3000,
+      });
     } finally {
       setJoining(false);
     }
@@ -90,25 +182,56 @@ export default function GameDetailScreen() {
 
   const handleQuit = useCallback(async () => {
     if (!game) return;
-    Alert.alert('确认', '确定要退出约球吗？', [
-      { text: '取消', style: 'cancel' },
-      {
-        text: '确定',
-        onPress: async () => {
-          try {
-            const response = await quitGame(game.id);
-            if (response.code === 200) {
-              Alert.alert('成功', '已退出约球');
-              fetchGame();
-            } else {
-              Alert.alert('提示', response.message || '退出失败');
-            }
-          } catch (error) {
-            Alert.alert('错误', '网络错误');
-          }
-        },
+    // 使用 Toast 确认（因为 Alert 在 Web 端可能不工作）
+    Toast.show({
+      type: 'info',
+      text1: '确认退出',
+      text2: '确定要退出约球吗？',
+      position: 'top',
+      visibilityTime: 5000,
+      onPress: () => {
+        // 用户点击 Toast 时执行退出
+        performQuit();
       },
-    ]);
+    });
+  }, [game]);
+
+  // 执行退出操作的独立函数
+  const performQuit = useCallback(async () => {
+    try {
+      const response = await quitGame(game.id);
+      if (response.code === 200) {
+        Toast.show({
+          type: 'success',
+          text1: '成功',
+          text2: '已退出约球',
+          position: 'top',
+          visibilityTime: 2000,
+          onHide: () => {
+            fetchGame();
+          },
+        });
+      } else {
+        // 优先显示后端返回的详细错误信息
+        const errorMessage = response.message || '退出失败';
+        Toast.show({
+          type: 'error',
+          text1: '错误',
+          text2: errorMessage,
+          position: 'top',
+          visibilityTime: 3000,
+        });
+      }
+    } catch (error) {
+      console.error('退出约球失败:', error);
+      Toast.show({
+        type: 'error',
+        text1: '错误',
+        text2: '网络错误，请稍后重试',
+        position: 'top',
+        visibilityTime: 3000,
+      });
+    }
   }, [game, fetchGame]);
 
   if (loading) {
@@ -209,29 +332,9 @@ export default function GameDetailScreen() {
             </GlassCard>
           </View>
 
-          {/* 参与者 */}
-          <View style={styles.participantsSection}>
-            <Text style={styles.sectionTitle}>已加入成员</Text>
-            <View style={styles.participantsList}>
-              {game.participants && game.participants.length > 0 ? (
-                game.participants.map((p, index) => (
-                  <View key={index} style={styles.participantItem}>
-                    <Image
-                      source={{ uri: p.avatarUrl || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=88&h=88&fit=crop' }}
-                      style={styles.participantAvatar}
-                    />
-                    <Text style={styles.participantName}>{p.nickname}</Text>
-                  </View>
-                ))
-              ) : (
-                <Text style={{ color: theme.textMuted }}>暂无成员</Text>
-              )}
-            </View>
-          </View>
-
           {/* 评论区域 */}
           <View style={styles.commentSection}>
-            <Text style={styles.sectionTitle}>评论区</Text>
+            <Text style={styles.sectionTitle}>评论区 ({comments.length})</Text>
             {commentLoading ? (
               <ActivityIndicator size="small" color={theme.primary} style={{ paddingVertical: 16 }} />
             ) : comments && comments.length > 0 ? (
@@ -249,8 +352,39 @@ export default function GameDetailScreen() {
                 </View>
               ))
             ) : (
-              <Text style={{ color: theme.textMuted, paddingVertical: 16 }}>暂无评论</Text>
+              <Text style={{ color: theme.textMuted, paddingVertical: 16 }}>暂无评论，快来抢沙发吧</Text>
             )}
+
+            {/* 评论输入框 */}
+            <View style={styles.commentInputContainer}>
+              <View style={styles.commentInputWrapper}>
+                <TextInput
+                  style={styles.commentInput}
+                  placeholder="写下你的评论..."
+                  placeholderTextColor={theme.textMuted}
+                  value={commentContent}
+                  onChangeText={setCommentContent}
+                  multiline
+                  maxLength={200}
+                  editable={!publishing}
+                />
+                <View style={styles.commentInputFooter}>
+                  <Text style={styles.commentInputHint}>{commentContent.length}/200</Text>
+                  <TouchableOpacity
+                    style={[
+                      styles.publishButton,
+                      (!commentContent.trim() || publishing) && styles.publishButtonDisabled,
+                    ]}
+                    onPress={handlePublishComment}
+                    disabled={!commentContent.trim() || publishing}
+                  >
+                    <Text style={styles.publishButtonText}>
+                      {publishing ? '发布中...' : '发布'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
           </View>
         </ScrollView>
 

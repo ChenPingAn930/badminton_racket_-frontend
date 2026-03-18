@@ -5,6 +5,7 @@ import {
   ScrollView,
   RefreshControl,
   ActivityIndicator,
+  TouchableOpacity,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -15,6 +16,7 @@ import { GlassCard } from '@/components/GlassCard';
 import { createStyles } from './styles';
 import { getMyOrders } from '@/services/api';
 import type { Order } from '@/types';
+import { useSafeRouter } from '@/hooks/useSafeRouter';
 
 // 订单状态映射
 const ORDER_STATUS_MAP: Record<number, { label: string; styleKey: string }> = {
@@ -26,6 +28,7 @@ const ORDER_STATUS_MAP: Record<number, { label: string; styleKey: string }> = {
 
 export default function BookingsScreen() {
   const { theme, isDark } = useTheme();
+  const router = useSafeRouter();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -39,7 +42,7 @@ export default function BookingsScreen() {
         pageSize: 20,
       });
       if (response.code === 200 && response.data) {
-        setOrders(response.data.list || []);
+        setOrders(response.data.records || []);
       }
     } catch (error) {
       console.error('Failed to fetch orders:', error);
@@ -60,6 +63,11 @@ export default function BookingsScreen() {
     setRefreshing(true);
     fetchOrders();
   }, [fetchOrders]);
+
+  // 处理订单点击，跳转到订单详情页面
+  const handleOrderPress = useCallback((orderNo: string) => {
+    router.push('/booking-order', { orderNo });
+  }, [router]);
 
   const renderStatusBadge = (status: number) => {
     const statusInfo = ORDER_STATUS_MAP[status] || { label: '未知', styleKey: 'pending' };
@@ -97,28 +105,34 @@ export default function BookingsScreen() {
             </View>
           ) : (
             orders.map((order) => (
-              <GlassCard key={order.id} style={styles.bookingCard}>
-                {/* 头部：日期 + 状态 */}
-                <View style={styles.bookingHeader}>
-                  <Text style={styles.bookingDate}>{order.bookingDate}</Text>
-                  {renderStatusBadge(order.status)}
-                </View>
+              <TouchableOpacity
+                key={order.id}
+                onPress={() => handleOrderPress(order.orderNo)}
+                activeOpacity={0.7}
+              >
+                <GlassCard style={styles.bookingCard}>
+                  {/* 头部：日期 + 状态 */}
+                  <View style={styles.bookingHeader}>
+                    <Text style={styles.bookingDate}>{order.bookingDate}</Text>
+                    {renderStatusBadge(order.status)}
+                  </View>
 
-                {/* 内容 */}
-                <View style={styles.bookingBody}>
-                  <Text style={styles.courtName}>{order.courtName}</Text>
-                  <View style={styles.timeRow}>
-                    <FontAwesome6 name="clock" size={14} color={theme.textMuted} style={styles.timeIcon} />
-                    <Text style={styles.timeText}>
-                      {order.startTime} - {order.endTime}
-                    </Text>
+                  {/* 内容 */}
+                  <View style={styles.bookingBody}>
+                    <Text style={styles.courtName}>{order.courtName}</Text>
+                    <View style={styles.timeRow}>
+                      <FontAwesome6 name="clock" size={14} color={theme.textMuted} style={styles.timeIcon} />
+                      <Text style={styles.timeText}>
+                        {order.startTime} - {order.endTime}
+                      </Text>
+                    </View>
+                    <View style={styles.priceRow}>
+                      <Text style={styles.priceLabel}>订单金额</Text>
+                      <Text style={styles.priceValue}>¥{order.totalPrice.toFixed(2)}</Text>
+                    </View>
                   </View>
-                  <View style={styles.priceRow}>
-                    <Text style={styles.priceLabel}>订单金额</Text>
-                    <Text style={styles.priceValue}>¥{order.totalPrice.toFixed(2)}</Text>
-                  </View>
-                </View>
-              </GlassCard>
+                </GlassCard>
+              </TouchableOpacity>
             ))
           )}
         </ScrollView>

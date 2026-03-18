@@ -30,7 +30,7 @@ const MENU_ITEMS = [
   {
     section: '预约管理',
     items: [
-      { icon: 'calendar-check', label: '我的预约', route: '/bookings' },
+      { icon: 'calendar-check', label: '我的订单', route: '/bookings' },
     ],
   },
   {

@@ -36,14 +36,6 @@ export default function HomeScreen() {
   const [searchText, setSearchText] = useState('');
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   
-  // 筛选条件
-  const [filters, setFilters] = useState<FilterValues>({
-    cityCode: user?.city || undefined,
-    cityName: user?.city && user?.district ? `${user.city}${user.district}` : undefined,
-    startDate: new Date().toISOString().split('T')[0], // 默认今天
-    minLevel: 1,
-  });
-
   // 获取用户城市编号
   const getUserCityCode = useCallback(() => {
     if (user?.city && user?.district) {
@@ -57,6 +49,14 @@ export default function HomeScreen() {
     }
     return undefined;
   }, [user]);
+
+  // 筛选条件
+  const [filters, setFilters] = useState<FilterValues>({
+    cityCode: getUserCityCode(), // 初始化时使用用户的 cityCode
+    cityName: user?.city && user?.district ? `${user.city}${user.district}` : undefined,
+    startDate: new Date().toISOString().split('T')[0], // 默认今天
+    minLevel: 1,
+  });
 
   const fetchGames = useCallback(async () => {
     // 检查是否有城市信息

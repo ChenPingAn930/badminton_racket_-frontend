@@ -150,6 +150,7 @@ export interface Order {
   courtId: number;
   courtName: string;
   courtNumber: string;
+  courtAddress?: string;
   bookingDate: string;
   startTime: string;
   endTime: string;
@@ -157,6 +158,7 @@ export interface Order {
   status: number; // 1:待付款 2:已支付 3:已取消 4:已退款
   orderTime: string;
   payTime?: string;
+  paymentMethod?: 'alipay' | 'wechat'; // 支付方式
 }
 
 // 消息通知

@@ -34,6 +34,7 @@ function RootNavigator() {
           <Stack.Screen name="game-publish" options={{ title: '发布约球' }} />
           <Stack.Screen name="venue-detail" options={{ title: '场馆详情' }} />
           <Stack.Screen name="booking" options={{ title: '场地预约' }} />
+          <Stack.Screen name="booking-order" options={{ title: '确认订单' }} />
           <Stack.Screen name="my-games" options={{ title: '我的约球' }} />
           <Stack.Screen name="bookings" options={{ title: '我的预约' }} />
           <Stack.Screen name="notifications" options={{ title: '消息通知' }} />

@@ -139,20 +139,32 @@ export default function BookingScreen() {
 
     setSubmitting(true);
     try {
-      // 创建订单（使用第一个选择的时间段）
+      // 创建订单（使用第一个和最后一个选择的时间段）
       const firstSlot = selectedSlots[0];
+      const lastSlot = selectedSlots[selectedSlots.length - 1];
+      
+      console.log('创建订单参数:', {
+        courtId: venueId,
+        courtCourtId: firstSlot.courtId,
+        bookingDate: selectedDate,
+        startTime: firstSlot.timeSlot,
+        endTime: lastSlot.endTime,
+        selectedSlotsCount: selectedSlots.length,
+        firstSlot,
+        lastSlot
+      });
+      
       const response = await createOrder({
         courtId: venueId!,
         courtCourtId: firstSlot.courtId,
         bookingDate: selectedDate,
         startTime: firstSlot.timeSlot,
-        endTime: firstSlot.endTime || TIME_SLOTS[TIME_SLOTS.indexOf(firstSlot.timeSlot) + 1] || '22:00',
+        endTime: lastSlot.endTime || TIME_SLOTS[TIME_SLOTS.indexOf(firstSlot.timeSlot) + 1] || '22:00',
       });
 
-      if (response.code === 200) {
-        Alert.alert('成功', '预约成功', [
-          { text: '确定', onPress: () => router.back() },
-        ]);
+      if (response.code === 200 && response.data) {
+        // 创建订单成功，跳转到订单确认页面
+        router.push('/booking-order', { orderNo: response.data.orderNo });
       } else {
         Alert.alert('提示', response.message || '预约失败');
       }
