@@ -15,21 +15,24 @@ export const createStyles = (theme: Theme) => {
     userCard: {
       alignItems: 'center',
       marginBottom: Spacing['2xl'],
+      paddingVertical: Spacing['2xl'],
     },
-    avatarContainer: {
+    avatarSection: {
+      marginBottom: Spacing.lg,
+    },
+    avatarWrapper: {
       position: 'relative',
     },
     avatar: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
-      marginBottom: Spacing.md,
+      width: 88,
+      height: 88,
+      borderRadius: 44,
       borderWidth: 3,
       borderColor: theme.primary,
     },
     editIcon: {
       position: 'absolute',
-      bottom: Spacing.md,
+      bottom: 0,
       right: 0,
       width: 24,
       height: 24,
@@ -40,11 +43,20 @@ export const createStyles = (theme: Theme) => {
       borderWidth: 2,
       borderColor: '#FFFFFF',
     },
+    infoSection: {
+      alignItems: 'center',
+      width: '100%',
+    },
+    nameRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: Spacing.sm,
+      gap: Spacing.sm,
+    },
     nickname: {
       fontSize: 20,
       fontWeight: '600',
       color: theme.textPrimary,
-      marginBottom: Spacing.xs,
     },
     phone: {
       fontSize: 14,
@@ -60,28 +72,11 @@ export const createStyles = (theme: Theme) => {
       fontSize: 13,
       color: theme.textSecondary,
     },
-    statsRow: {
-      flexDirection: 'row',
-      marginTop: Spacing.md,
-    },
-    statItem: {
-      alignItems: 'center',
-      marginHorizontal: Spacing.xl,
-    },
-    statValue: {
-      fontSize: 20,
-      fontWeight: '700',
-      color: theme.primary,
-    },
-    statLabel: {
-      fontSize: 12,
-      color: theme.textMuted,
-      marginTop: 2,
-    },
     editHint: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginTop: Spacing.lg,
+      marginTop: Spacing.md,
+      paddingHorizontal: Spacing.lg,
     },
     editHintText: {
       fontSize: 12,

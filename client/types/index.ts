@@ -155,7 +155,7 @@ export interface Order {
   startTime: string;
   endTime: string;
   totalPrice: number;
-  status: number; // 1:待付款 2:已支付 3:已取消 4:已退款
+  status: number; // 0:待支付 1:已支付 2:已取消 3:已退款 4:已完成
   orderTime: string;
   payTime?: string;
   paymentMethod?: 'alipay' | 'wechat'; // 支付方式

@@ -116,51 +116,47 @@ export default function ProfileScreen() {
           {/* 用户信息卡片 */}
           <TouchableOpacity onPress={handleEditProfile} activeOpacity={0.8}>
             <GlassCard style={styles.userCard}>
-              <View style={styles.avatarContainer}>
-                <Image
-                  source={{ uri: user.avatarUrl || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=160&h=160&fit=crop' }}
-                  style={styles.avatar}
-                />
-                <View style={styles.editIcon}>
-                  <FontAwesome6 name="pen" size={10} color="#FFFFFF" />
+              {/* 头像区域 */}
+              <View style={styles.avatarSection}>
+                <View style={styles.avatarWrapper}>
+                  <Image
+                    source={{ uri: user.avatarUrl || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=160&h=160&fit=crop' }}
+                    style={styles.avatar}
+                  />
+                  <View style={styles.editIcon}>
+                    <FontAwesome6 name="pen" size={10} color="#FFFFFF" />
+                  </View>
                 </View>
               </View>
-              <Text style={styles.nickname}>{user.nickname}</Text>
-              {user.phone && (
-                <Text style={styles.phone}>{user.phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2')}</Text>
-              )}
-              {user.badmintonLevel > 0 && <LevelBadge level={user.badmintonLevel} size="large" />}
-              
-              {/* 城市/学校信息 */}
-              {(user.city || user.school) && (
-                <View style={styles.locationRow}>
-                  <FontAwesome6 name="location-dot" size={12} color={theme.textMuted} style={{ marginRight: 4 }} />
-                  <Text style={styles.locationText}>
-                    {user.city && user.district ? `${user.city}${user.district}` : user.city || user.school}
-                  </Text>
+
+              {/* 用户信息 - 居中布局 */}
+              <View style={styles.infoSection}>
+                {/* 昵称和等级 */}
+                <View style={styles.nameRow}>
+                  <Text style={styles.nickname}>{user.nickname}</Text>
+                  {user.badmintonLevel > 0 && <LevelBadge level={user.badmintonLevel} size="medium" />}
                 </View>
-              )}
-              
-              {/* 统计数据 */}
-              <View style={styles.statsRow}>
-                <View style={styles.statItem}>
-                  <Text style={styles.statValue}>{user.totalMatches}</Text>
-                  <Text style={styles.statLabel}>总场次</Text>
+                
+                {/* 手机号 */}
+                {user.phone && (
+                  <Text style={styles.phone}>{user.phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2')}</Text>
+                )}
+                
+                {/* 位置信息 */}
+                {(user.city || user.school) && (
+                  <View style={styles.locationRow}>
+                    <FontAwesome6 name="location-dot" size={12} color={theme.textMuted} style={{ marginRight: 4 }} />
+                    <Text style={styles.locationText}>
+                      {user.city && user.district ? `${user.city}${user.district}` : user.city || user.school}
+                    </Text>
+                  </View>
+                )}
+                
+                {/* 编辑提示 */}
+                <View style={styles.editHint}>
+                  <FontAwesome6 name="pen-to-square" size={12} color={theme.textMuted} style={{ marginRight: 4 }} />
+                  <Text style={styles.editHintText}>点击编辑个人信息</Text>
                 </View>
-                <View style={styles.statItem}>
-                  <Text style={styles.statValue}>{user.winCount}</Text>
-                  <Text style={styles.statLabel}>胜场</Text>
-                </View>
-                <View style={styles.statItem}>
-                  <Text style={styles.statValue}>{(user.winRate * 100).toFixed(0)}%</Text>
-                  <Text style={styles.statLabel}>胜率</Text>
-                </View>
-              </View>
-              
-              {/* 编辑提示 */}
-              <View style={styles.editHint}>
-                <FontAwesome6 name="pen-to-square" size={12} color={theme.textMuted} style={{ marginRight: 4 }} />
-                <Text style={styles.editHintText}>点击编辑个人信息</Text>
               </View>
             </GlassCard>
           </TouchableOpacity>

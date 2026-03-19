@@ -390,10 +390,6 @@ export default function GameDetailScreen() {
 
         {/* 底部操作栏 */}
         <View style={[styles.bottomBar, { paddingBottom: insets.bottom + Spacing.md }]}>
-          <View style={styles.priceInfo}>
-            <Text style={styles.priceLabel}>人均费用</Text>
-            <Text style={styles.price}>¥{game.cost}</Text>
-          </View>
           {game.status === 1 ? (
             isFull ? (
               <GradientButton title="已满员" onPress={() => {}} disabled style={styles.joinButton} />
@@ -403,10 +399,22 @@ export default function GameDetailScreen() {
                 onPress={handleJoin}
                 disabled={joining}
                 style={styles.joinButton}
+                variant="primary"
               />
             )
           ) : (
             <GradientButton title={statusText} onPress={() => {}} disabled style={styles.joinButton} />
+          )}
+          
+          {/* 退出按钮：只有已加入的用户才能看到 */}
+          {game.status === 1 && !isFull && (
+            <TouchableOpacity
+              style={[styles.quitButton, { backgroundColor: `${theme.error}20` }]}
+              onPress={handleQuit}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.quitButtonText, { color: theme.error }]}>退出约球</Text>
+            </TouchableOpacity>
           )}
         </View>
       </DecorativeBackground>

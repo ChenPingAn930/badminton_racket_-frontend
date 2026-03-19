@@ -17,7 +17,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '@/hooks/useTheme';
 import { Spacing, BorderRadius } from '@/constants/theme';
 import { CITY_DATA, CityItem, searchCities } from '@/data/cities';
-import { updateUserProfile } from '@/services/api';
+import { updateUserProfile, uploadFile } from '@/services/api';
 import type { User } from '@/types';
 
 // 等级选项
@@ -88,6 +88,32 @@ export default function EditProfileModal({
     }
   }, []);
 
+  // 上传头像到服务器
+  const uploadAvatar = useCallback(async (uri: string): Promise<string | null> => {
+    try {
+      // 获取文件名和类型
+      const fileName = `avatar_${Date.now()}.jpg`;
+      const mimeType = 'image/jpeg';
+      
+      // 调用上传接口
+      const response = await uploadFile({
+        uri,
+        fileName,
+        mimeType,
+      });
+      
+      if (response.code === 200 && response.data?.url) {
+        return response.data.url;
+      } else {
+        console.error('头像上传失败:', response.message);
+        return null;
+      }
+    } catch (error) {
+      console.error('头像上传错误:', error);
+      return null;
+    }
+  }, []);
+
   // 选择城市
   const handleSelectCity = useCallback((city: CityItem) => {
     setCityCode(city.code);
@@ -119,10 +145,15 @@ export default function EditProfileModal({
         }
       }
 
-      // TODO: 上传头像到对象存储
-      // if (avatarUri) {
-      //   updateData.avatarUrl = uploadedUrl;
-      // }
+      // 上传新头像
+      if (avatarUri) {
+        const uploadedUrl = await uploadAvatar(avatarUri);
+        if (uploadedUrl) {
+          updateData.avatarUrl = uploadedUrl;
+        } else {
+          Alert.alert('警告', '头像上传失败，但其他信息已保存');
+        }
+      }
 
       const response = await updateUserProfile(updateData);
       if (response.code === 200) {
@@ -138,7 +169,7 @@ export default function EditProfileModal({
     } finally {
       setLoading(false);
     }
-  }, [nickname, badmintonLevel, cityCode, avatarUri, onSuccess, onClose]);
+  }, [nickname, badmintonLevel, cityCode, avatarUri, uploadAvatar, onSuccess, onClose]);
 
   const styles = useMemo(() => createStyles(theme), [theme]);
 

@@ -15,7 +15,7 @@ import { Screen } from '@/components/Screen';
 import { DecorativeBackground } from '@/components/DecorativeBackground';
 import { GameCard } from '@/components/GameCard';
 import { createStyles } from './styles';
-import { getMyGames } from '@/services/api';
+import { getPublishedGames, getJoinedGames } from '@/services/api';
 import type { Game } from '@/types';
 
 type TabType = 'publish' | 'join';
@@ -34,13 +34,22 @@ export default function MyGamesScreen() {
 
   const fetchGames = useCallback(async () => {
     try {
-      const response = await getMyGames({
-        type: activeTab,
+      const params = {
         pageNum: 1,
         pageSize: 20,
-      });
+      };
+      
+      let response;
+      if (activeTab === 'publish') {
+        // 获取我发起的约球
+        response = await getPublishedGames(params);
+      } else {
+        // 获取我加入的约球
+        response = await getJoinedGames(params);
+      }
+      
       if (response.code === 200 && response.data) {
-        setGames(response.data.list || []);
+        setGames((response.data as any).records || (response.data as any).list || []);
       }
     } catch (error) {
       console.error('Failed to fetch my games:', error);

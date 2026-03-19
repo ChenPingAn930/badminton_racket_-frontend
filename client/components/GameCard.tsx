@@ -41,6 +41,13 @@ export function GameCard({ game, onPress }: GameCardProps) {
           {game.title}
         </Text>
 
+        {/* 内容摘要（前 20 字） */}
+        {game.content && game.content.trim() ? (
+          <Text style={[styles.content, { color: theme.textSecondary }]} numberOfLines={2}>
+            {game.content.length > 20 ? game.content.substring(0, 20) + '...' : game.content}
+          </Text>
+        ) : null}
+
         {/* 时间地点信息 */}
         <View style={styles.infoRow}>
           <Text style={[styles.infoText, { color: theme.textSecondary }]}>
@@ -61,17 +68,13 @@ export function GameCard({ game, onPress }: GameCardProps) {
           />
         )}
 
-        {/* 底部：人数、费用、等级要求 */}
+        {/* 底部：人数、等级要求 */}
         <View style={styles.footer}>
           <View style={styles.footerItem}>
             <Text style={[styles.footerLabel, { color: theme.textMuted }]}>人数</Text>
             <Text style={[styles.footerValue, { color: theme.primary }]}>
               {game.currentParticipants}/{game.maxParticipants}
             </Text>
-          </View>
-          <View style={styles.footerItem}>
-            <Text style={[styles.footerLabel, { color: theme.textMuted }]}>人均</Text>
-            <Text style={[styles.footerValue, { color: theme.primary }]}>¥{game.cost}</Text>
           </View>
           <View style={styles.footerItem}>
             <Text style={[styles.footerLabel, { color: theme.textMuted }]}>等级</Text>
@@ -125,6 +128,11 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
     lineHeight: 22,
   },
+  content: {
+    fontSize: 14,
+    marginBottom: Spacing.sm,
+    lineHeight: 20,
+  },
   infoRow: {
     marginBottom: Spacing.xs,
   },
@@ -144,6 +152,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.md,
     borderTopWidth: 1,
     borderTopColor: 'rgba(0,0,0,0.05)',
+    paddingHorizontal: 20,
   },
   footerItem: {
     alignItems: 'center',

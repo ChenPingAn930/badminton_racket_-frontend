@@ -20,10 +20,11 @@ import { useSafeRouter } from '@/hooks/useSafeRouter';
 
 // 订单状态映射
 const ORDER_STATUS_MAP: Record<number, { label: string; styleKey: string }> = {
-  1: { label: '待付款', styleKey: 'pending' },
-  2: { label: '已支付', styleKey: 'paid' },
-  3: { label: '已取消', styleKey: 'cancelled' },
-  4: { label: '已退款', styleKey: 'refunded' },
+  0: { label: '待支付', styleKey: 'pending' },
+  1: { label: '已支付', styleKey: 'paid' },
+  2: { label: '已取消', styleKey: 'cancelled' },
+  3: { label: '已退款', styleKey: 'refunded' },
+  4: { label: '已完成', styleKey: 'completed' },
 };
 
 export default function BookingsScreen() {
