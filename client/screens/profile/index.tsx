@@ -17,6 +17,7 @@ import { DecorativeBackground } from '@/components/DecorativeBackground';
 import { GlassCard } from '@/components/GlassCard';
 import { LevelBadge } from '@/components/LevelBadge';
 import { EditProfileModal } from '@/components/profile';
+import { getUnreadCount } from '@/services/api';
 import { createStyles } from './styles';
 
 const MENU_ITEMS = [
@@ -36,7 +37,7 @@ const MENU_ITEMS = [
   {
     section: '其他',
     items: [
-      { icon: 'bell', label: '消息通知', route: '/notifications' },
+      { icon: 'bell', label: '消息通知', route: '/notifications', hasUnreadBadge: true },
       { icon: 'gear', label: '设置', route: '/settings' },
     ],
   },
@@ -48,27 +49,77 @@ export default function ProfileScreen() {
   const router = useSafeRouter();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [editModalVisible, setEditModalVisible] = useState(false);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+
+  // console.log('[Profile] 页面渲染，isAuthenticated:', isAuthenticated, 'user:', user ? '存在' : '不存在');
+
+  // 获取未读消息数量
+  const fetchUnreadCount = useCallback(async () => {
+    if (!isAuthenticated) {
+      setUnreadCount(0);
+      return;
+    }
+    try {
+      const response = await getUnreadCount();
+      if (response.code === 200 && response.data) {
+        // 接口返回格式：{ unreadCount: number }
+        setUnreadCount(response.data.unreadCount || 0);
+      }
+    } catch (error) {
+      console.error('Failed to fetch unread count:', error);
+      setUnreadCount(0);
+    }
+  }, [isAuthenticated]);
 
   useFocusEffect(
     useCallback(() => {
       if (isAuthenticated) {
         refreshUser();
+        fetchUnreadCount();
       }
-    }, [isAuthenticated, refreshUser])
+    }, [isAuthenticated, refreshUser, fetchUnreadCount])
   );
 
-  const handleLogout = useCallback(() => {
-    Alert.alert('退出登录', '确定要退出登录吗？', [
-      { text: '取消', style: 'cancel' },
-      {
-        text: '确定',
-        style: 'destructive',
-        onPress: async () => {
-          await logout();
-          router.replace('/login');
-        },
-      },
-    ]);
+  const handleLogout = useCallback(async () => {
+    // console.log('[Profile.handleLogout] 开始处理退出登录');
+    
+    // 使用浏览器原生 confirm 或 RN 的 Alert
+    const confirmLogout = async () => {
+      if (typeof window !== 'undefined' && window.confirm) {
+        // Web 环境
+        return window.confirm('确定要退出登录吗？');
+      } else {
+        // React Native 环境
+        return new Promise<boolean>((resolve) => {
+          Alert.alert('退出登录', '确定要退出登录吗？', [
+            { text: '取消', style: 'cancel', onPress: () => resolve(false) },
+            {
+              text: '确定',
+              style: 'destructive',
+              onPress: () => resolve(true),
+            },
+          ]);
+        });
+      }
+    };
+    
+    const confirmed = await confirmLogout();
+    // console.log('[Profile.handleLogout] 用户确认结果:', confirmed);
+    
+    if (!confirmed) {
+      // console.log('[Profile.handleLogout] 用户取消退出');
+      return;
+    }
+    
+    // console.log('[Profile.handleLogout.onPress] 用户点击确定，开始执行 logout');
+    try {
+      await logout();
+      // console.log('[Profile.handleLogout.onPress] logout() 执行完成');
+    } catch (error) {
+      console.error('[Profile.handleLogout.onPress] logout() 出错:', error);
+    }
+    // console.log('[Profile.handleLogout.onPress] 开始跳转到登录页面');
+    router.replace('/login');
   }, [logout, router]);
 
   const handleMenuPress = useCallback((route: string) => {
@@ -177,6 +228,14 @@ export default function ProfileScreen() {
                       <FontAwesome6 name={item.icon} size={16} color={theme.primary} />
                     </View>
                     <Text style={styles.menuText}>{item.label}</Text>
+                    {/* 未读红点 */}
+                    {item.hasUnreadBadge && unreadCount > 0 && (
+                      <View style={styles.unreadBadge}>
+                        <Text style={styles.unreadBadgeText}>
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </Text>
+                      </View>
+                    )}
                     <FontAwesome6 name="chevron-right" size={14} color={theme.textMuted} style={styles.menuArrow} />
                   </TouchableOpacity>
                 ))}
@@ -185,7 +244,11 @@ export default function ProfileScreen() {
           ))}
 
           {/* 退出登录按钮 */}
-          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+          <TouchableOpacity 
+            style={styles.logoutButton} 
+            onPress={handleLogout}
+            activeOpacity={0.7}
+          >
             <Text style={styles.logoutButtonText}>退出登录</Text>
           </TouchableOpacity>
         </ScrollView>

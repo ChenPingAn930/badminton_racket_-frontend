@@ -92,9 +92,15 @@ export const getUserProfile = async (): Promise<ApiResponse<User>> => {
  * 更新个人信息
  * 服务端文件：server/src/routes/client.ts
  * 接口：PUT /client/v1/user/profile
- * Body 参数：nickname?: string, avatarUrl?: string, badmintonLevel?: number, city?: string, district?: string, school?: string
+ * Body 参数：nickname?: string, avatarUrl?: string, badmintonLevel?: string, cityCode?: string, school?: string
  */
-export const updateUserProfile = async (data: Partial<User>): Promise<ApiResponse<void>> => {
+export const updateUserProfile = async (data: {
+  nickname?: string;
+  avatarUrl?: string;
+  badmintonLevel?: string;
+  cityCode?: string;
+  school?: string;
+}): Promise<ApiResponse<void>> => {
   return request<void>('/client/v1/user/profile', {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -228,12 +234,15 @@ export const quitGame = async (inviteId: number): Promise<ApiResponse<void>> => 
 };
 
 /**
- * 取消约球
+ * 取消约球（删除约球）
  * 服务端文件：server/src/routes/client.ts
- * 接口：POST /client/v1/game/:id/cancel
+ * 接口：DELETE /client/v1/game/invite/{inviteId}
+ * Path 参数：inviteId: number
  */
-export const cancelGame = async (id: number): Promise<ApiResponse<void>> => {
-  return request<void>(`/client/v1/game/${id}/cancel`, { method: 'POST' });
+export const cancelGame = async (inviteId: number): Promise<ApiResponse<void>> => {
+  return request<void>(`/client/v1/game/invite/${inviteId}`, { 
+    method: 'DELETE' 
+  });
 };
 
 /**
@@ -486,28 +495,37 @@ export const getNotificationList = getNotifications;
 /**
  * 标记消息已读
  * 服务端文件：server/src/routes/client.ts
- * 接口：POST /client/v1/notification/:id/read
+ * 接口：PUT /client/v1/notification/read/{id}
  */
 export const markNotificationRead = async (id: number): Promise<ApiResponse<void>> => {
-  return request<void>(`/client/v1/notification/${id}/read`, { method: 'POST' });
+  return request<void>(`/client/v1/notification/read/${id}`, { method: 'PUT' });
 };
 
 /**
  * 标记所有消息已读
  * 服务端文件：server/src/routes/client.ts
- * 接口：POST /client/v1/notification/read-all
+ * 接口：PUT /client/v1/notification/read/all
  */
 export const markAllNotificationRead = async (): Promise<ApiResponse<void>> => {
-  return request<void>('/client/v1/notification/read-all', { method: 'POST' });
+  return request<void>('/client/v1/notification/read/all', { method: 'PUT' });
 };
 
 /**
  * 获取未读消息数量
  * 服务端文件：server/src/routes/client.ts
- * 接口：GET /client/v1/notification/unread-count
+ * 接口：GET /client/v1/notification/unread/count
  */
-export const getUnreadCount = async (): Promise<ApiResponse<number>> => {
-  return request<number>('/client/v1/notification/unread-count');
+export const getUnreadCount = async (): Promise<ApiResponse<{ unreadCount: number }>> => {
+  return request<{ unreadCount: number }>('/client/v1/notification/unread/count');
+};
+
+/**
+ * 删除消息
+ * 服务端文件：server/src/routes/client.ts
+ * 接口：DELETE /client/v1/notification/{id}
+ */
+export const deleteNotification = async (id: number): Promise<ApiResponse<void>> => {
+  return request<void>(`/client/v1/notification/${id}`, { method: 'DELETE' });
 };
 
 // ==================== 文件上传 ====================

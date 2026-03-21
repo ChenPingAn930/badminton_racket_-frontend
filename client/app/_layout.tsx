@@ -6,6 +6,7 @@ import Toast from 'react-native-toast-message';
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ColorSchemeProvider } from '@/hooks/useColorScheme';
 import { useAuth } from '@/contexts/AuthContext';
+import { WebSocketNotificationListener } from '@/components/WebSocketNotificationListener';
 
 LogBox.ignoreLogs([
   "TurboModuleRegistry.getEnforcing(...): 'RNMapsAirModule' could not be found",
@@ -57,6 +58,7 @@ export default function RootLayout() {
           <StatusBar style="auto" />
           <RootNavigator />
           <Toast />
+          <WebSocketNotificationListener />
         </GestureHandlerRootView>
       </ColorSchemeProvider>
     </AuthProvider>

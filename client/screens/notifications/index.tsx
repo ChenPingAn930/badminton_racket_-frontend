@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -15,8 +15,9 @@ import { Screen } from '@/components/Screen';
 import { DecorativeBackground } from '@/components/DecorativeBackground';
 import { GlassCard } from '@/components/GlassCard';
 import { createStyles } from './styles';
-import { getNotifications, markNotificationRead } from '@/services/api';
-import type { Notification } from '@/types';
+import { getNotifications, markNotificationRead, deleteNotification } from '@/services/api';
+import { getWebSocketService } from '@/services/websocket';
+import type { Notification, WSMessage, MessageType } from '@/types';
 
 // 通知类型图标映射
 const NOTIFICATION_TYPE_MAP: Record<number, { icon: string; iconStyle: string }> = {
@@ -44,6 +45,8 @@ export default function NotificationsScreen() {
   const { theme, isDark } = useTheme();
   const router = useSafeRouter();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  
+  const wsServiceRef = useRef(getWebSocketService());
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,7 +59,25 @@ export default function NotificationsScreen() {
         pageSize: 50,
       });
       if (response.code === 200 && response.data) {
-        setNotifications(response.data.list || []);
+        // 处理后端返回的数据格式
+        const rawRecords = response.data.records || [];
+        const processedRecords = rawRecords.map((item: any) => ({
+          ...item,
+          isRead: typeof item.isRead === 'number' ? item.isRead === 1 : item.isRead,
+          createTime: item.createTime || item.createdAt, // 兼容不同字段名
+        }));
+        
+        // 排序：未读的在前，已读的在后；各自内部按时间倒序（新的在前）
+        const sortedRecords = processedRecords.sort((a, b) => {
+          // 首先按已读/未读状态排序（未读在前）
+          if (a.isRead !== b.isRead) {
+            return a.isRead ? 1 : -1;
+          }
+          // 然后按时间倒序（新的在前）
+          return new Date(b.createTime).getTime() - new Date(a.createTime).getTime();
+        });
+        
+        setNotifications(sortedRecords);
       }
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
@@ -65,6 +86,30 @@ export default function NotificationsScreen() {
       setRefreshing(false);
     }
   }, []);
+
+  // 监听 WebSocket 消息
+  useEffect(() => {
+    const wsService = wsServiceRef.current;
+    
+    // 注册消息回调
+    const unsubscribe = wsService.onMessage((message: WSMessage) => {
+      console.log('[通知页面] 收到 WebSocket 消息:', message);
+      
+      // 收到消息后自动刷新通知列表
+      fetchNotifications();
+    });
+    
+    // 如果连接已断开，尝试重连
+    if (!wsService.isConnected()) {
+      console.log('[通知页面] WebSocket 未连接，尝试重连');
+      wsService.connect();
+    }
+    
+    // 清理函数
+    return () => {
+      unsubscribe();
+    };
+  }, [fetchNotifications]);
 
   useFocusEffect(
     useCallback(() => {
@@ -100,7 +145,16 @@ export default function NotificationsScreen() {
     }
   }, [router]);
 
-  const renderNotificationIcon = (type: number) => {
+  const handleDeleteNotification = useCallback(async (notificationId: number) => {
+    try {
+      await deleteNotification(notificationId);
+      setNotifications(prev => prev.filter(n => n.id !== notificationId));
+    } catch (error) {
+      console.error('Failed to delete notification:', error);
+    }
+  }, []);
+
+  const renderNotificationIcon = (type: number, isRead: boolean) => {
     const info = NOTIFICATION_TYPE_MAP[type] || { icon: 'bell', iconStyle: 'iconSystem' };
     
     const iconBgStyles: Record<string, any> = {
@@ -113,6 +167,11 @@ export default function NotificationsScreen() {
     return (
       <View style={[styles.notificationIcon, iconBgStyle]}>
         <FontAwesome6 name={info.icon} size={16} color={theme.primary} />
+        {!isRead && (
+          <View style={styles.redDot}>
+            <View style={styles.redDotInner} />
+          </View>
+        )}
       </View>
     );
   };
@@ -149,9 +208,16 @@ export default function NotificationsScreen() {
                   }
                 >
                   <View style={styles.notificationHeader}>
-                    {renderNotificationIcon(notification.type)}
+                    {renderNotificationIcon(notification.type, notification.isRead)}
                     <Text style={styles.notificationTitle}>{notification.title}</Text>
                     <Text style={styles.notificationTime}>{formatTime(notification.createTime)}</Text>
+                    <TouchableOpacity
+                      onPress={() => handleDeleteNotification(notification.id)}
+                      style={styles.deleteButton}
+                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                      <FontAwesome6 name="trash" size={14} color={theme.textMuted} />
+                    </TouchableOpacity>
                   </View>
                   <View style={styles.notificationBody}>
                     <Text style={styles.notificationContent}>{notification.content}</Text>

@@ -167,9 +167,11 @@ export interface Notification {
   type: number; // 1:约球相关 2:预约相关 3:系统通知
   title: string;
   content: string;
-  isRead: boolean;
-  createTime: string;
+  isRead: number | boolean; // 后端返回的是 0/1，前端转换为 boolean
+  createTime?: string; // 兼容旧版
+  createdAt?: string; // 新版字段
   relatedId?: number;
+  relatedType?: string; // 新增：关联类型
 }
 
 // API 响应通用格式
@@ -186,4 +188,38 @@ export interface PageResponse<T> {
   pageNum: number;
   pageSize: number;
   pages?: number;
+}
+
+// ==================== WebSocket 相关类型 ====================
+
+// 消息类型枚举
+export enum MessageType {
+  GAME_INVITE = 'GAME_INVITE',      // 约球邀请
+  GAME_CANCEL = 'GAME_CANCEL',      // 约球取消
+  GAME_START = 'GAME_START',        // 约球开始提醒
+  COMMENT_REPLY = 'COMMENT_REPLY',  // 评论回复
+  SYSTEM_NOTICE = 'SYSTEM_NOTICE',  // 系统通知
+  HEARTBEAT_ACK = 'HEARTBEAT_ACK'   // 心跳响应
+}
+
+// WebSocket 消息结构
+export interface WSMessage {
+  type: MessageType;
+  data: any;
+  timestamp: string;
+  messageId: string;
+}
+
+// 心跳消息
+export interface HeartbeatMessage {
+  type: 'PING' | 'PONG';
+  timestamp: number;
+}
+
+// WebSocket 连接状态
+export enum WSConnectionState {
+  CONNECTING = 'CONNECTING',
+  CONNECTED = 'CONNECTED',
+  DISCONNECTED = 'DISCONNECTED',
+  RECONNECTING = 'RECONNECTING'
 }

@@ -121,6 +121,22 @@ export const createStyles = (theme: Theme) => {
     menuArrow: {
       marginLeft: Spacing.sm,
     },
+    // 未读红点徽章
+    unreadBadge: {
+      backgroundColor: '#FF3B30',
+      borderRadius: 10,
+      minWidth: 20,
+      height: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 6,
+      marginRight: Spacing.xs,
+    },
+    unreadBadgeText: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: '#FFFFFF',
+    },
     // 退出按钮
     logoutButton: {
       marginTop: Spacing['2xl'],

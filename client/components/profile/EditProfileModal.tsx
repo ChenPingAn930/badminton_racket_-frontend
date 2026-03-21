@@ -131,18 +131,20 @@ export default function EditProfileModal({
 
     setLoading(true);
     try {
-      const updateData: Partial<User> = {
+      const updateData: {
+        nickname?: string;
+        badmintonLevel?: string;
+        cityCode?: string;
+        school?: string;
+        avatarUrl?: string;
+      } = {
         nickname: nickname.trim(),
-        badmintonLevel,
+        badmintonLevel: String(badmintonLevel),
       };
 
-      // 如果选择了城市，设置城市和区
+      // 如果选择了城市，设置城市编号
       if (cityCode) {
-        const city = CITY_DATA.find(c => c.code === cityCode);
-        if (city) {
-          updateData.city = city.city;
-          updateData.district = city.name;
-        }
+        updateData.cityCode = cityCode;
       }
 
       // 上传新头像

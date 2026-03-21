@@ -38,6 +38,23 @@ export const createStyles = (theme: Theme) => {
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: Spacing.md,
+      position: 'relative',
+    },
+    redDot: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      width: 12,
+      height: 12,
+      borderRadius: 6,
+      backgroundColor: '#ff4444',
+      borderWidth: 2,
+      borderColor: '#ffffff',
+    },
+    redDotInner: {
+      flex: 1,
+      borderRadius: 6,
+      backgroundColor: '#ff4444',
     },
     notificationTitle: {
       flex: 1,
@@ -48,6 +65,10 @@ export const createStyles = (theme: Theme) => {
     notificationTime: {
       fontSize: 12,
       color: theme.textMuted,
+    },
+    deleteButton: {
+      padding: Spacing.sm,
+      marginLeft: 'auto',
     },
     notificationBody: {
       paddingHorizontal: Spacing.lg,

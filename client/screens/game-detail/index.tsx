@@ -12,13 +12,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeSearchParams } from '@/hooks/useSafeRouter';
+import { useAuth } from '@/contexts/AuthContext';
 import { Screen } from '@/components/Screen';
 import { DecorativeBackground } from '@/components/DecorativeBackground';
 import { GlassCard } from '@/components/GlassCard';
 import { LevelBadge } from '@/components/LevelBadge';
 import { GradientButton } from '@/components/GlassButton';
 import { createStyles } from './styles';
-import { getGameDetail, getGameCommentList, joinGame, quitGame, publishGameComment } from '@/services/api';
+import { getGameDetail, getGameCommentList, joinGame, quitGame, cancelGame, publishGameComment } from '@/services/api';
 import { getStatusColor, getStatusText } from '@/constants/theme';
 import type { Game } from '@/types';
 import Toast from 'react-native-toast-message';
@@ -36,8 +37,32 @@ export default function GameDetailScreen() {
   const [commentLoading, setCommentLoading] = useState(false);
   const [commentContent, setCommentContent] = useState('');
   const [publishing, setPublishing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [quitting, setQuitting] = useState(false);
 
   const gameId = params.id;
+  const { user } = useAuth();
+
+  // 判断当前用户是否已加入该约球
+  const hasJoined = useMemo(() => {
+    if (!game || !user) {
+      console.log('[hasJoined] 未加入：game 或 user 为空', { hasGame: !!game, hasUser: !!user });
+      return false;
+    }
+    
+    // 检查参与者列表中是否有当前用户
+    if (game.participants && game.participants.length > 0) {
+      const joined = game.participants.some(p => p.userId === user.userId);
+      console.log('[hasJoined] 检查参与者列表', { hasParticipants: game.participants.length, joined });
+      return joined;
+    }
+    
+    // 兼容旧数据：如果没有参与者列表，根据人数判断
+    // 注意：这种判断方式不准确，建议后端返回 participants 列表
+    const compatible = game.currentParticipants > 0 && game.status === 1;
+    console.log('[hasJoined] 使用兼容模式判断', { currentParticipants: game.currentParticipants, status: game.status, result: compatible });
+    return compatible;
+  }, [game, user]);
 
   const fetchGame = useCallback(async () => {
     if (!gameId) return;
@@ -180,6 +205,58 @@ export default function GameDetailScreen() {
     }
   }, [game, fetchGame]);
 
+  // 取消约球（发起人专用）
+  const handleCancel = useCallback(async () => {
+    if (!game) return;
+    Toast.show({
+      type: 'info',
+      text1: '确认取消',
+      text2: '确定要取消这个约球吗？取消后无法恢复',
+      position: 'top',
+      visibilityTime: 5000,
+      onPress: () => {
+        performCancel();
+      },
+    });
+  }, [game]);
+
+  // 执行取消操作的独立函数
+  const performCancel = useCallback(async () => {
+    try {
+      const response = await cancelGame(game.id);
+      if (response.code === 200) {
+        Toast.show({
+          type: 'success',
+          text1: '成功',
+          text2: '约球已取消',
+          position: 'top',
+          visibilityTime: 2000,
+          onHide: () => {
+            fetchGame();
+          },
+        });
+      } else {
+        const errorMessage = response.message || '取消失败';
+        Toast.show({
+          type: 'error',
+          text1: '错误',
+          text2: errorMessage,
+          position: 'top',
+          visibilityTime: 3000,
+        });
+      }
+    } catch (error) {
+      console.error('取消约球失败:', error);
+      Toast.show({
+        type: 'error',
+        text1: '错误',
+        text2: '网络错误，请稍后重试',
+        position: 'top',
+        visibilityTime: 3000,
+      });
+    }
+  }, [game, fetchGame]);
+
   const handleQuit = useCallback(async () => {
     if (!game) return;
     // 使用 Toast 确认（因为 Alert 在 Web 端可能不工作）
@@ -198,6 +275,8 @@ export default function GameDetailScreen() {
 
   // 执行退出操作的独立函数
   const performQuit = useCallback(async () => {
+    if (!game) return;
+    setQuitting(true);
     try {
       const response = await quitGame(game.id);
       if (response.code === 200) {
@@ -231,6 +310,8 @@ export default function GameDetailScreen() {
         position: 'top',
         visibilityTime: 3000,
       });
+    } finally {
+      setQuitting(false);
     }
   }, [game, fetchGame]);
 
@@ -406,14 +487,31 @@ export default function GameDetailScreen() {
             <GradientButton title={statusText} onPress={() => {}} disabled style={styles.joinButton} />
           )}
           
-          {/* 退出按钮：只有已加入的用户才能看到 */}
-          {game.status === 1 && !isFull && (
+          {/* 取消约球按钮：只有发起人才能看到 */}
+          {game.status === 1 && (
+            <TouchableOpacity
+              style={[styles.cancelButton, { backgroundColor: `${theme.error}20` }]}
+              onPress={handleCancel}
+              disabled={cancelling}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.cancelButtonText, { color: theme.error }]}>
+                {cancelling ? '取消中...' : '取消约球'}
+              </Text>
+            </TouchableOpacity>
+          )}
+          
+          {/* 退出按钮：只有已加入的普通用户才能看到（发布者看到的是取消按钮） */}
+          {hasJoined && (
             <TouchableOpacity
               style={[styles.quitButton, { backgroundColor: `${theme.error}20` }]}
               onPress={handleQuit}
+              disabled={quitting}
               activeOpacity={0.7}
             >
-              <Text style={[styles.quitButtonText, { color: theme.error }]}>退出约球</Text>
+              <Text style={[styles.quitButtonText, { color: theme.error }]}>
+                {quitting ? '退出中...' : '退出约球'}
+              </Text>
             </TouchableOpacity>
           )}
         </View>

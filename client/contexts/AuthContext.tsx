@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { login as apiLogin, register as apiRegister, getUserProfile, saveToken, clearToken } from '@/services/api';
+import { getWebSocketService } from '@/services/websocket';
 import type { User } from '@/types';
 
 interface AuthContextType {
@@ -31,6 +32,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const response = await getUserProfile();
           if (response.code === 200 && response.data) {
             setUser(response.data);
+            // 通知 WebSocket 服务（只传递 token）
+            const wsService = getWebSocketService();
+            wsService.setAuthInfo(storedToken);
           } else {
             // Token 无效，清除
             await clearToken();
@@ -78,6 +82,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             points: 0,
           });
         }
+        // 通知 WebSocket 服务（只传递 token）
+        const wsService = getWebSocketService();
+        wsService.setAuthInfo(response.data.token);
         return { success: true, message: '登录成功' };
       }
       return { success: false, message: response.message || '登录失败' };
@@ -107,6 +114,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           balance: 0,
           points: 0,
         });
+        // 通知 WebSocket 服务（只传递 token）
+        const wsService = getWebSocketService();
+        wsService.setAuthInfo(response.data.token);
         return { success: true, message: '注册成功' };
       }
       return { success: false, message: response.message || '注册失败' };
@@ -116,9 +126,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    // console.log('[Auth] 开始退出登录...');
+    
+    // 清除 token
     await clearToken();
     setToken(null);
     setUser(null);
+    
+    // 断开 WebSocket 连接
+    const wsService = getWebSocketService();
+    // console.log('[Auth] 断开 WebSocket 连接');
+    wsService.disconnect();
+    
+    // console.log('[Auth] 退出登录完成');
   }, []);
 
   const refreshUser = useCallback(async () => {
