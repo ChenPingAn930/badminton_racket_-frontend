@@ -12,6 +12,8 @@ services:
     environment:
       # 生产环境后端 API 地址（重要！需要修改为实际服务器 IP）
       - EXPO_PUBLIC_BACKEND_BASE_URL=http://host.docker.internal:8081
+    env_file:
+      - .env.production
     restart: unless-stopped
     networks:
       - app-network
