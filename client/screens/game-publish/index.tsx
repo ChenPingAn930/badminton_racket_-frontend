@@ -20,7 +20,7 @@ import { DecorativeBackground } from '@/components/DecorativeBackground';
 import { GlassCard } from '@/components/GlassCard';
 import { GradientButton } from '@/components/GlassButton';
 import { createStyles } from './styles';
-import { createGame, getVenueList, uploadFiles } from '@/services/api';
+import { createGame, getVenueList, uploadFiles, polishText } from '@/services/api';
 import type { Venue } from '@/types';
 import Toast from 'react-native-toast-message';
 
@@ -44,6 +44,7 @@ export default function GamePublishScreen() {
   const [venues, setVenues] = useState<Venue[]>([]);
   const [selectedMedia, setSelectedMedia] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [polishing, setPolishing] = useState(false);
 
   const handleSelectVenue = useCallback(async () => {
     try {
@@ -125,6 +126,86 @@ export default function GamePublishScreen() {
   const handleRemoveMedia = useCallback((index: number) => {
     setSelectedMedia(prev => prev.filter((_, i) => i !== index));
   }, []);
+
+  // 智能润色描述内容
+  const handlePolish = useCallback(async () => {
+    if (!content.trim()) {
+      Toast.show({
+        type: 'info',
+        text1: '提示',
+        text2: '请先输入描述内容',
+      });
+      return;
+    }
+
+    setPolishing(true);
+    try {
+      const response = await polishText(content.trim());
+      
+      console.log('[AI润色] 接口响应:', response);
+      
+      if (response && response.polishedText) {
+        // Web 端使用 confirm，Native 端使用 Alert
+        const showConfirm = () => {
+          if (typeof window !== 'undefined' && window.confirm) {
+            // Web 环境
+            const confirmed = window.confirm(
+              `AI 润色结果：\n\n${response.polishedText}\n\n是否替换为润色后的内容？`
+            );
+            if (confirmed) {
+              setContent(response.polishedText);
+              Toast.show({
+                type: 'success',
+                text1: '成功',
+                text2: '描述已替换为润色版本',
+              });
+            }
+          } else {
+            // Native 环境
+            Alert.alert(
+              'AI 润色结果',
+              response.polishedText,
+              [
+                {
+                  text: '取消',
+                  style: 'cancel',
+                },
+                {
+                  text: '替换',
+                  onPress: () => {
+                    setContent(response.polishedText);
+                    Toast.show({
+                      type: 'success',
+                      text1: '成功',
+                      text2: '描述已替换为润色版本',
+                    });
+                  },
+                },
+              ]
+            );
+          }
+        };
+        
+        showConfirm();
+      } else {
+        console.error('[AI润色] 失败响应:', response);
+        Toast.show({
+          type: 'error',
+          text1: '错误',
+          text2: '润色失败',
+        });
+      }
+    } catch (error) {
+      console.error('[AI润色] 异常:', error);
+      Toast.show({
+        type: 'error',
+        text1: '错误',
+        text2: '网络错误，请稍后重试',
+      });
+    } finally {
+      setPolishing(false);
+    }
+  }, [content]);
 
   const handleSubmit = useCallback(async () => {
     if (!title.trim()) {
@@ -226,7 +307,26 @@ export default function GamePublishScreen() {
 
           {/* 内容 */}
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>描述</Text>
+            <View style={styles.sectionTitleRow}>
+              <Text style={styles.sectionTitle}>描述</Text>
+              <TouchableOpacity 
+                style={styles.polishButton} 
+                onPress={handlePolish}
+                disabled={polishing || !content.trim()}
+              >
+                <FontAwesome6 
+                  name="wand-magic-sparkles" 
+                  size={14} 
+                  color={polishing || !content.trim() ? theme.textMuted : theme.primary} 
+                />
+                <Text style={[
+                  styles.polishButtonText,
+                  (polishing || !content.trim()) && styles.polishButtonTextDisabled
+                ]}>
+                  {polishing ? '润色中...' : 'AI润色'}
+                </Text>
+              </TouchableOpacity>
+            </View>
             <TextInput
               style={[styles.input, styles.textarea]}
               placeholder="描述一下约球的详细信息..."

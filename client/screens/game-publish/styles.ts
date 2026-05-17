@@ -20,6 +20,29 @@ export const createStyles = (theme: Theme) => {
       color: theme.textPrimary,
       marginBottom: Spacing.md,
     },
+    sectionTitleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: Spacing.md,
+    },
+    polishButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: Spacing.xs,
+      borderRadius: BorderRadius.md,
+      backgroundColor: `${theme.primary}10`,
+    },
+    polishButtonText: {
+      fontSize: 12,
+      fontWeight: '500',
+      color: theme.primary,
+      marginLeft: Spacing.xs,
+    },
+    polishButtonTextDisabled: {
+      color: theme.textMuted,
+    },
     input: {
       backgroundColor: 'rgba(255, 255, 255, 0.8)',
       borderRadius: BorderRadius.lg,

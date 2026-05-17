@@ -633,3 +633,33 @@ export const changePassword = async (oldPassword: string, newPassword: string): 
 export const logout = async (): Promise<ApiResponse<void>> => {
   return request<void>('/client/v1/user/logout', { method: 'POST' });
 };
+
+// ==================== AI 功能 ====================
+
+/**
+ * 文本智能润色
+ * 服务端文件：server/src/routes/client.ts
+ * 接口：POST /client/AI/polish
+ * Query 参数：message: string
+ * 响应格式：{ originalText: string, polishedText: string }
+ */
+export const polishText = async (message: string): Promise<{ originalText: string; polishedText: string }> => {
+  const query = new URLSearchParams({ message }).toString();
+  const token = await getToken();
+  
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  
+  if (token) {
+    headers['Authorization'] = token;
+  }
+  
+  const response = await fetch(`${BASE_URL}/client/AI/polish?${query}`, {
+    method: 'POST',
+    headers,
+  });
+  
+  const data = await response.json();
+  return data;
+};
