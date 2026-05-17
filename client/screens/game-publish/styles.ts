@@ -234,5 +234,53 @@ export const createStyles = (theme: Theme) => {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // AI 润色弹窗样式
+    polishModal: {
+      margin: Spacing.xl,
+      padding: Spacing.xl,
+      maxWidth: 500,
+      width: '90%',
+      alignSelf: 'center',
+    },
+    polishContent: {
+      marginVertical: Spacing.lg,
+      backgroundColor: `${theme.primary}08`,
+      borderRadius: BorderRadius.md,
+      padding: Spacing.md,
+    },
+    polishLabel: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.textPrimary,
+      marginBottom: Spacing.sm,
+    },
+    polishText: {
+      fontSize: 15,
+      lineHeight: 22,
+      color: theme.textPrimary,
+    },
+    modalFooter: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      gap: Spacing.md,
+      marginTop: Spacing.md,
+    },
+    cancelButton: {
+      flex: 1,
+      paddingVertical: Spacing.md,
+      borderRadius: BorderRadius.lg,
+      borderWidth: 1,
+      borderColor: theme.borderLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cancelButtonText: {
+      fontSize: 15,
+      fontWeight: '500',
+      color: theme.textSecondary,
+    },
+    confirmButton: {
+      flex: 1,
+    },
   });
 };

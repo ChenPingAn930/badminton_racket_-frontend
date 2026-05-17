@@ -45,6 +45,7 @@ export default function GamePublishScreen() {
   const [selectedMedia, setSelectedMedia] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [polishing, setPolishing] = useState(false);
+  const [polishResult, setPolishResult] = useState<string | null>(null);
 
   const handleSelectVenue = useCallback(async () => {
     try {
@@ -145,48 +146,8 @@ export default function GamePublishScreen() {
       console.log('[AI润色] 接口响应:', response);
       
       if (response && response.polishedText) {
-        // Web 端使用 confirm，Native 端使用 Alert
-        const showConfirm = () => {
-          if (typeof window !== 'undefined' && window.confirm) {
-            // Web 环境
-            const confirmed = window.confirm(
-              `AI 润色结果：\n\n${response.polishedText}\n\n是否替换为润色后的内容？`
-            );
-            if (confirmed) {
-              setContent(response.polishedText);
-              Toast.show({
-                type: 'success',
-                text1: '成功',
-                text2: '描述已替换为润色版本',
-              });
-            }
-          } else {
-            // Native 环境
-            Alert.alert(
-              'AI 润色结果',
-              response.polishedText,
-              [
-                {
-                  text: '取消',
-                  style: 'cancel',
-                },
-                {
-                  text: '替换',
-                  onPress: () => {
-                    setContent(response.polishedText);
-                    Toast.show({
-                      type: 'success',
-                      text1: '成功',
-                      text2: '描述已替换为润色版本',
-                    });
-                  },
-                },
-              ]
-            );
-          }
-        };
-        
-        showConfirm();
+        // 显示自定义弹窗
+        setPolishResult(response.polishedText);
       } else {
         console.error('[AI润色] 失败响应:', response);
         Toast.show({
@@ -206,6 +167,24 @@ export default function GamePublishScreen() {
       setPolishing(false);
     }
   }, [content]);
+
+  // 处理确认替换
+  const handleConfirmPolish = useCallback(() => {
+    if (polishResult) {
+      setContent(polishResult);
+      setPolishResult(null);
+      Toast.show({
+        type: 'success',
+        text1: '成功',
+        text2: '描述已替换为润色版本',
+      });
+    }
+  }, [polishResult]);
+
+  // 处理取消润色
+  const handleCancelPolish = useCallback(() => {
+    setPolishResult(null);
+  }, []);
 
   const handleSubmit = useCallback(async () => {
     if (!title.trim()) {
@@ -602,6 +581,45 @@ export default function GamePublishScreen() {
             style={styles.submitButton}
           />
         </ScrollView>
+
+        {/* AI 润色结果弹窗 */}
+        <Modal
+          visible={!!polishResult}
+          transparent
+          animationType="fade"
+          onRequestClose={handleCancelPolish}
+        >
+          <View style={styles.modalOverlay}>
+            <GlassCard style={styles.polishModal}>
+              <View style={styles.modalHeader}>
+                <FontAwesome6 name="wand-magic-sparkles" size={20} color={theme.primary} />
+                <Text style={styles.modalTitle}>AI 润色结果</Text>
+                <TouchableOpacity onPress={handleCancelPolish}>
+                  <FontAwesome6 name="xmark" size={16} color={theme.textMuted} />
+                </TouchableOpacity>
+              </View>
+              
+              <View style={styles.polishContent}>
+                <Text style={styles.polishLabel}>✨ 润色后：</Text>
+                <Text style={styles.polishText}>{polishResult}</Text>
+              </View>
+
+              <View style={styles.modalFooter}>
+                <TouchableOpacity 
+                  style={styles.cancelButton} 
+                  onPress={handleCancelPolish}
+                >
+                  <Text style={styles.cancelButtonText}>取消</Text>
+                </TouchableOpacity>
+                <GradientButton
+                  title="替换原文"
+                  onPress={handleConfirmPolish}
+                  style={styles.confirmButton}
+                />
+              </View>
+            </GlassCard>
+          </View>
+        </Modal>
       </DecorativeBackground>
     </Screen>
   );
