@@ -38,6 +38,7 @@ const MENU_ITEMS = [
     section: '其他',
     items: [
       { icon: 'bell', label: '消息通知', route: '/notifications', hasUnreadBadge: true },
+      { icon: 'robot', label: '智能客服', route: '/ai-service' },
       { icon: 'gear', label: '设置', route: '/settings' },
     ],
   },

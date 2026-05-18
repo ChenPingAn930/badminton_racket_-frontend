@@ -663,3 +663,83 @@ export const polishText = async (message: string): Promise<{ originalText: strin
   const data = await response.json();
   return data;
 };
+
+/**
+ * AI客服聊天
+ * 服务端文件：server/src/routes/client.ts
+ * 接口：POST /client/AI/AIservice
+ * Body 参数：message: string, chatid: string
+ * 响应格式：{ code: 200, message: 'success', data: { response: string } }
+ */
+export const aiServiceChat = async (message: string, chatid: string): Promise<{ code: number; message: string; data: { response: string } }> => {
+  const token = await getToken();
+  
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  
+  if (token) {
+    headers['Authorization'] = token;
+  }
+  
+  const response = await fetch(`${BASE_URL}/client/AI/AIservice`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ message, chatid }),
+  });
+  
+  const data = await response.json();
+  return data;
+};
+
+/**
+ * 获取聊天列表
+ * 服务端文件：server/src/routes/client.ts
+ * 接口：GET /client/AI/chat-list
+ * 响应格式：{ code: 200, message: '操作成功', data: [{ sessionId, lastMessage, updatedAt }] }
+ */
+export const getChatList = async (): Promise<{ code: number; message: string; data: Array<{ sessionId: string; lastMessage: string; updatedAt: string }> }> => {
+  const token = await getToken();
+  
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  
+  if (token) {
+    headers['Authorization'] = token;
+  }
+  
+  const response = await fetch(`${BASE_URL}/client/AI/chat-list`, {
+    method: 'GET',
+    headers,
+  });
+  
+  const data = await response.json();
+  return data;
+};
+
+/**
+ * 获取聊天历史记录
+ * 服务端文件：server/src/routes/client.ts
+ * 接口：GET /client/AI/chat-history/{chatid}
+ * 响应格式：{ code: 200, message: '操作成功', data: [{ id, role, content, createdAt }] }
+ */
+export const getChatHistory = async (chatid: string): Promise<{ code: number; message: string; data: Array<{ id: number; role: string; content: string; createdAt: string }> }> => {
+  const token = await getToken();
+  
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  
+  if (token) {
+    headers['Authorization'] = token;
+  }
+  
+  const response = await fetch(`${BASE_URL}/client/AI/chat-history/${chatid}`, {
+    method: 'GET',
+    headers,
+  });
+  
+  const data = await response.json();
+  return data;
+};
