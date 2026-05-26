@@ -743,3 +743,39 @@ export const getChatHistory = async (chatid: string): Promise<{ code: number; me
   const data = await response.json();
   return data;
 };
+
+/**
+ * AI搜索帖子
+ * 服务端文件：server/src/routes/client.ts
+ * 接口：POST /client/AI/search-posts
+ * Body 参数：query: string, pageNum?: number, pageSize?: number
+ * 响应格式：{ code: 200, message: '操作成功', data: { total, pageNum, pageSize, records: [Game] } }
+ */
+export const aiSearchPosts = async (params: {
+  query: string;
+  pageNum?: number;
+  pageSize?: number;
+}): Promise<ApiResponse<PageResponse<Game>>> => {
+  const token = await getToken();
+  
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  
+  if (token) {
+    headers['Authorization'] = token;
+  }
+  
+  const response = await fetch(`${BASE_URL}/client/AI/search-posts`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      query: params.query,
+      pageNum: params.pageNum || 1,
+      pageSize: params.pageSize || 10,
+    }),
+  });
+  
+  const data = await response.json();
+  return data;
+};

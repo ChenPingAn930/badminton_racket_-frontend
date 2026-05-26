@@ -20,7 +20,7 @@ import { GlassCard } from '@/components/GlassCard';
 import { GameCard } from '@/components/GameCard';
 import { FilterModal, FilterValues } from '@/components/filter';
 import { createStyles } from './styles';
-import { getGameList } from '@/services/api';
+import { getGameList, aiSearchPosts } from '@/services/api';
 import { getCityByCode, CITY_DATA, CityItem } from '@/data/cities';
 import type { Game } from '@/types';
 
@@ -35,6 +35,8 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [filterModalVisible, setFilterModalVisible] = useState(false);
+  const [aiMode, setAiMode] = useState(false);
+  const [isSearching, setIsSearching] = useState(false); // AI搜索状态
   
   // 获取用户城市编号
   const getUserCityCode = useCallback(() => {
@@ -84,6 +86,39 @@ export default function HomeScreen() {
     }
   }, [filters, user, getUserCityCode]);
 
+  // AI搜索函数
+  const handleAiSearch = useCallback(async (query: string) => {
+    if (!query.trim()) {
+      // 如果搜索文本为空，恢复普通列表
+      fetchGames();
+      return;
+    }
+
+    setIsSearching(true);
+    setLoading(true);
+    
+    try {
+      const response = await aiSearchPosts({
+        query: query,
+        pageNum: 1,
+        pageSize: 20,
+      });
+      
+      if (response.code === 200 && response.data) {
+        setGames((response.data as any).records || (response.data as any).list || []);
+      } else {
+        console.error('AI search failed:', response.message);
+        Alert.alert('搜索失败', response.message || 'AI搜索出现错误');
+      }
+    } catch (error) {
+      console.error('AI search error:', error);
+      Alert.alert('搜索失败', '网络请求失败，请重试');
+    } finally {
+      setLoading(false);
+      setIsSearching(false);
+    }
+  }, [fetchGames]);
+
   useFocusEffect(
     useCallback(() => {
       setLoading(true);
@@ -93,8 +128,13 @@ export default function HomeScreen() {
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
-    fetchGames();
-  }, [fetchGames]);
+    if (aiMode && searchText.trim()) {
+      // AI模式下刷新搜索结果
+      handleAiSearch(searchText);
+    } else {
+      fetchGames();
+    }
+  }, [fetchGames, aiMode, searchText, handleAiSearch]);
 
   const handleGamePress = useCallback((game: Game) => {
     router.push('/game-detail', { id: game.id });
@@ -154,6 +194,10 @@ export default function HomeScreen() {
   }, [filters]);
 
   const filteredGames = useMemo(() => {
+    // AI模式下不需要前端过滤，直接使用搜索结果
+    if (aiMode) return games;
+    
+    // 非AI模式下的关键词搜索
     if (!searchText.trim()) return games;
     const search = searchText.toLowerCase();
     return games.filter(
@@ -162,7 +206,7 @@ export default function HomeScreen() {
         game.courtName.toLowerCase().includes(search) ||
         game.publisherNickname.toLowerCase().includes(search)
     );
-  }, [games, searchText]);
+  }, [games, searchText, aiMode]);
 
   // 检查是否需要提示设置城市
   const shouldPromptCitySetup = !user?.city && !filters.cityCode;
@@ -181,22 +225,68 @@ export default function HomeScreen() {
           <View style={styles.searchContainer}>
             <GlassCard style={{ padding: 0 }}>
               <View style={styles.searchBar}>
+                {/* AI 搜索按钮 */}
+                <TouchableOpacity 
+                  style={styles.aiButton}
+                  onPress={() => {
+                    setAiMode(!aiMode);
+                    // 切换模式时，如果有搜索文本则执行搜索
+                    if (!aiMode && searchText.trim()) {
+                      handleAiSearch(searchText);
+                    }
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <FontAwesome6 
+                    name="wand-magic-sparkles" 
+                    size={16} 
+                    color={aiMode ? theme.primary : theme.textMuted} 
+                  />
+                </TouchableOpacity>
+                
                 <FontAwesome6 name="magnifying-glass" size={16} color={theme.textMuted} style={styles.searchIcon} />
                 <TextInput
                   style={styles.searchInput}
-                  placeholder="搜索约球、场馆..."
+                  placeholder={aiMode ? "试试说：明天下午朝阳区适合新手的局" : "搜索约球、场馆..."}
                   placeholderTextColor={theme.textMuted}
                   value={searchText}
                   onChangeText={setSearchText}
+                  onSubmitEditing={() => {
+                    if (aiMode) {
+                      handleAiSearch(searchText);
+                    }
+                  }}
                 />
-                {/* 筛选按钮 */}
-                <TouchableOpacity style={styles.filterButton} onPress={handleOpenFilter}>
-                  <FontAwesome6 
-                    name="sliders" 
-                    size={16} 
-                    color={filters.cityCode || (filters.minLevel ?? 1) > 1 ? theme.primary : theme.textSecondary} 
-                  />
-                </TouchableOpacity>
+                
+                {/* AI搜索确认按钮（仅在AI模式下显示） */}
+                {aiMode && searchText.trim() && (
+                  <TouchableOpacity 
+                    style={styles.filterButton}
+                    onPress={() => handleAiSearch(searchText)}
+                    disabled={isSearching}
+                  >
+                    {isSearching ? (
+                      <ActivityIndicator size="small" color={theme.primary} />
+                    ) : (
+                      <FontAwesome6 
+                        name="paper-plane" 
+                        size={16} 
+                        color={theme.primary} 
+                      />
+                    )}
+                  </TouchableOpacity>
+                )}
+                
+                {/* 筛选按钮（非AI模式下显示） */}
+                {!aiMode && (
+                  <TouchableOpacity style={styles.filterButton} onPress={handleOpenFilter}>
+                    <FontAwesome6 
+                      name="sliders" 
+                      size={16} 
+                      color={filters.cityCode || (filters.minLevel ?? 1) > 1 ? theme.primary : theme.textSecondary} 
+                    />
+                  </TouchableOpacity>
+                )}
               </View>
             </GlassCard>
           </View>

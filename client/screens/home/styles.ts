@@ -25,6 +25,11 @@ export const createStyles = (theme: Theme) => {
       borderWidth: 1,
       borderColor: 'rgba(255, 255, 255, 0.5)',
     },
+    // AI 按钮
+    aiButton: {
+      padding: Spacing.sm,
+      marginRight: Spacing.xs,
+    },
     searchIcon: {
       marginRight: Spacing.sm,
     },
